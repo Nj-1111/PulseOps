@@ -32,6 +32,38 @@ LLM provider is chosen in `.env` (`LLM_PROVIDER=fake|anthropic|openai_compat`). 
 provider costs nothing and only tests the plumbing; use a real model to measure real quality.
 Prometheus runs in Docker on http://localhost:9090 and scrapes the demo service.
 
+## Alerts to incidents to AI investigation (Phase 3)
+
+```
+demo service --metrics--> Prometheus --alert--> Alertmanager --webhook--> API
+   API: create incident (idempotent) -> publish to queue (SQS / ElasticMQ, with DLQ)
+   worker: receive -> LangGraph investigation -> save result -> delete message
+   dashboard: shows status + AI summary
+```
+
+Run each in its own terminal (venv active): `make api`, `make demo`, `make worker`, `make web`.
+Then trigger the whole chain:
+
+```bash
+make fault-on        # demo service starts returning 500s
+make traffic         # ~4 minutes of steady requests (run in another terminal)
+# wait ~1-2 minutes: Prometheus fires HighErrorRate -> Alertmanager -> API -> queue -> worker
+# open http://localhost:3000  (reload) - the incident appears with an AI summary
+make fault-off
+```
+
+Useful URLs: Prometheus http://localhost:9090/alerts, Alertmanager http://localhost:9093,
+ElasticMQ UI http://localhost:9325, API docs http://localhost:8000/docs.
+
+Reliability behaviour worth knowing: duplicate alerts never create duplicate incidents; if the queue
+is down the webhook returns 503 so Alertmanager retries; the worker deletes a message only after
+success, retries with backoff, and after 3 failed attempts the queue moves it to the dead-letter queue.
+
+## CI
+
+`.github/workflows/ci.yml`: ruff, migrations, unit + integration tests (Postgres service), AI eval
+gate, frontend build, Docker builds with a Trivy scan and SBOM. `codeql.yml` runs CodeQL.
+
 ## Fault injection (demo service)
 
 ```bash

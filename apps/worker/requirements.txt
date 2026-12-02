@@ -1,0 +1,2 @@
+-r ../../ai-engine/requirements.txt
+boto3

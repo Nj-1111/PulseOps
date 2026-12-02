@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-pythonpath = ["apps/api", "apps/demo-service", "ai-engine"]
+pythonpath = ["apps/api", "apps/demo-service", "apps/worker", "ai-engine", "shared"]
 testpaths = ["tests"]
 
 [tool.ruff]
@@ -12,7 +12,7 @@ select = ["E", "F", "I", "B", "UP"]
 ignore = ["B008"]  # FastAPI's Depends() in argument defaults is the idiomatic pattern
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "shop", "pulseops_ai"]
+known-first-party = ["app", "shop", "pulseops_ai", "pulseops_shared", "worker"]
 
 [tool.mypy]
 ignore_missing_imports = true

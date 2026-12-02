@@ -24,5 +24,15 @@ services:
     network_mode: host
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+  alertmanager:
+    image: prom/alertmanager:latest
+    network_mode: host # UI on http://localhost:9093; can reach the API on localhost:8000
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+  elasticmq:
+    # SQS-compatible queue, much lighter than LocalStack. Same API as real SQS.
+    image: softwaremill/elasticmq-native:latest
+    ports: ["9324:9324", "9325:9325"]
 volumes:
   pgdata:
