@@ -1,4 +1,4 @@
-.PHONY: up down migrate api demo web test lint fmt
+.PHONY: up down migrate api demo web test lint fmt ingest investigate eval
 
 up:
 	docker compose up -d
@@ -26,3 +26,12 @@ lint:
 
 fmt:
 	ruff check --fix . && ruff format .
+
+ingest:
+	cd ai-engine && python -m pulseops_ai.cli ingest
+
+investigate:
+	cd ai-engine && python -m pulseops_ai.cli investigate --service demo-shop
+
+eval:
+	cd ai-engine && python -m pulseops_ai.cli eval

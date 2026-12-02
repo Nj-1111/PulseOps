@@ -35,6 +35,13 @@ def test_invalid_fault_values_rejected():
     assert r.status_code == 422
 
 
+def test_errors_are_logged():
+    client.post("/admin/faults", json={"error_rate": 1.0, "latency_ms": 0})
+    client.get("/orders")
+    logs = client.get("/admin/logs?limit=10").json()
+    assert any(e["level"] == "ERROR" and "/orders" in e["message"] for e in logs)
+
+
 def test_metrics_record_requests():
     client.get("/orders")
     body = client.get("/metrics").text

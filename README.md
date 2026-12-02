@@ -18,6 +18,20 @@ make demo                       # http://localhost:8001 (the monitored demo serv
 make web                        # http://localhost:3000 (run `npm install` in apps/frontend first)
 ```
 
+## AI engine (Phase 2)
+
+```bash
+pip install -r ai-engine/requirements.txt
+make migrate                    # adds the document_chunks (pgvector) table
+make ingest                     # embeds docs/runbooks/*.md (first run downloads a ~130 MB model)
+make eval                       # scores the investigation graph on 8 synthetic incidents
+make investigate                # investigates the live demo service (needs `make up` + `make demo`)
+```
+
+LLM provider is chosen in `.env` (`LLM_PROVIDER=fake|anthropic|openai_compat`). The default `fake`
+provider costs nothing and only tests the plumbing; use a real model to measure real quality.
+Prometheus runs in Docker on http://localhost:9090 and scrapes the demo service.
+
 ## Fault injection (demo service)
 
 ```bash

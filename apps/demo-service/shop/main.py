@@ -4,6 +4,8 @@ import asyncio
 import os
 import random
 import time
+from collections import deque
+from datetime import UTC, datetime
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
@@ -31,6 +33,11 @@ faults = Faults(
     latency_ms=int(os.getenv("LATENCY_MS", "0")),
 )
 ORDERS: list[dict] = []
+LOGS: deque[dict] = deque(maxlen=500)  # in-memory stand-in for Loki until Phase 8
+
+
+def log(level: str, message: str) -> None:
+    LOGS.append({"ts": datetime.now(UTC).isoformat(), "level": level, "message": message})
 
 
 @app.middleware("http")
@@ -45,6 +52,10 @@ async def metrics_middleware(request: Request, call_next):
         elapsed = time.perf_counter() - start
         REQS.labels(request.method, request.url.path, str(response.status_code)).inc()
         LAT.labels(request.method, request.url.path).observe(elapsed)
+        if response.status_code >= 500:
+            log("ERROR", f"{request.method} {request.url.path} -> {response.status_code}")
+        elif elapsed > 1.0:
+            log("WARN", f"{request.method} {request.url.path} slow response {elapsed:.1f}s")
     return response
 
 
@@ -89,6 +100,11 @@ def set_faults(new: Faults):
     faults.error_rate = new.error_rate
     faults.latency_ms = new.latency_ms
     return faults
+
+
+@app.get("/admin/logs")
+def get_logs(limit: int = 100):
+    return list(LOGS)[-max(1, min(limit, 500)) :]
 
 
 @app.get("/metrics")

@@ -1,0 +1,8 @@
+anthropic
+langgraph
+langgraph-checkpoint-postgres
+httpx
+pydantic
+sqlalchemy
+psycopg[binary]
+fastembed
