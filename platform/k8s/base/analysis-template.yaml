@@ -1,0 +1,35 @@
+# AnalysisTemplate = a reusable automatic check. The Rollout runs it during the canary step.
+# This one starts a small Job (a throw-away pod) that sends requests to the CANARY pods only and
+# counts server errors. If too many requests fail, the check fails and the rollout rolls back.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-error-rate
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  metrics:
+    - name: canary-5xx
+      interval: 10s # run the check every 10 seconds ...
+      count: 3 # ... 3 times in total
+      failureLimit: 0 # one failed run is enough to abort the rollout
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: probe
+                    image: curlimages/curl:8.10.1
+                    command: ["sh", "-c"]
+                    args:
+                      - |
+                        total=20; fail=0
+                        for i in $(seq 1 $total); do
+                          code=$(curl -s -o /dev/null -w '%{http_code}' http://demo-shop-canary:8001/orders) || code=000
+                          case "$code" in 5*|000) fail=$((fail+1)) ;; esac
+                        done
+                        echo "canary failures: $fail of $total"
+                        [ "$fail" -le 2 ]   # exit code 0 = healthy, non-zero = failed check

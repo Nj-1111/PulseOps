@@ -17,6 +17,13 @@ spec:
   destination:
     server: https://kubernetes.default.svc # "yahi cluster jisme Argo CD khud chal raha hai"
     namespace: pulseops
+  # Argo Rollouts edits the selector of the stable/canary Services while a release runs.
+  # Without this, Argo CD would see that as drift and fight the Rollouts controller.
+  ignoreDifferences:
+    - group: ""
+      kind: Service
+      jsonPointers:
+        - /spec/selector
   syncPolicy:
     automated:
       prune: true # git se resource hata do -> cluster se bhi hat jaata hai

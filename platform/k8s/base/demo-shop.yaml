@@ -1,9 +1,28 @@
-# demo-shop = wo app jise hum "monitor" karte hain (aur jisme fault inject karke incident banate hain).
+# demo-shop = the app we monitor (and break on purpose to create incidents).
+#
+# It is now an Argo Rollouts "Rollout" instead of a Deployment. A Rollout is a Deployment with a
+# release strategy: here a CANARY. A new version first gets a small share of pods, a check runs
+# against only those new pods, and the release continues or is rolled back automatically.
+# Prerequisite: the Argo Rollouts controller must be installed (make rollouts-install).
 ---
+# STABLE service: always points at the pods of the last good version. Users and the worker use this.
 apiVersion: v1
 kind: Service
 metadata:
-  name: demo-shop # Prometheus isse scrape karta hai: demo-shop:8001/metrics ; worker logs yahin se padhta hai
+  name: demo-shop
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  selector:
+    app: demo-shop # Argo Rollouts adds a pod-template-hash to this selector and keeps it up to date
+  ports:
+    - { name: http, port: 8001, targetPort: http }
+---
+# CANARY service: points ONLY at the new version's pods. The analysis check sends its test requests here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-shop-canary
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
@@ -12,14 +31,31 @@ spec:
   ports:
     - { name: http, port: 8001, targetPort: http }
 ---
-apiVersion: apps/v1
-kind: Deployment
+# HEADLESS service (clusterIP: None): DNS returns every pod IP instead of one virtual IP.
+# Prometheus uses it to scrape EACH pod separately. Scraping through a normal Service would hit a
+# random pod each time and the counters from different pods would get mixed up.
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-shop-headless
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  clusterIP: None
+  selector:
+    app: demo-shop
+  ports:
+    - { name: http, port: 8001, targetPort: http }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
   name: demo-shop
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-  replicas: 1 # 1 hi rakho: fault state (error_rate) pod ki memory me hai; 2 pods = alag-alag state
+  replicas: 4 # 4 pods so that "25%" means exactly 1 canary pod
+  revisionHistoryLimit: 2
   selector:
     matchLabels:
       app: demo-shop
@@ -42,5 +78,17 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
           resources:
-            requests: { cpu: 50m, memory: 64Mi }
-            limits: { memory: 192Mi }
+            requests: { cpu: 25m, memory: 48Mi }
+            limits: { memory: 160Mi }
+  strategy:
+    canary:
+      stableService: demo-shop
+      canaryService: demo-shop-canary
+      steps:
+        - setWeight: 25 # 1 of 4 pods runs the new version
+        - analysis: # test the new pod; if the check fails the rollout aborts and goes back
+            templates:
+              - templateName: canary-error-rate
+        - setWeight: 50
+        - pause: { duration: 20s } # in real life you would watch dashboards here
+        # after the last step the new version takes 100% and becomes the new stable

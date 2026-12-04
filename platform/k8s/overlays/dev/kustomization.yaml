@@ -40,3 +40,23 @@ patches:
     patch: |-
       - { op: add, path: /spec/type, value: NodePort }
       - { op: add, path: /spec/ports/0/nodePort, value: 30093 }
+
+# ---------------------------------------------------------------------------------------------
+# ROLLOUT DEMOS (uncomment ONE block, commit, push; Argo CD applies it and the canary starts).
+#
+# 1) BAD release: the new pods fail half of their requests -> analysis fails -> automatic rollback.
+#  - target: { kind: Rollout, name: demo-shop }
+#    patch: |-
+#      - op: add
+#        path: /spec/template/spec/containers/0/env
+#        value: [{ name: ERROR_RATE, value: "0.5" }]
+#
+# 2) GOOD release: harmless change -> analysis passes -> canary is promoted to 100%.
+#  - target: { kind: Rollout, name: demo-shop }
+#    patch: |-
+#      - op: add
+#        path: /spec/template/spec/containers/0/env
+#        value: [{ name: RELEASE, value: "v2" }]
+#
+# To go back: comment the block again, commit and push.
+# (The block must be inside the `patches:` list above, indented like the other items.)

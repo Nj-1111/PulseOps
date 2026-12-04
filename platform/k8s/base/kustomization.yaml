@@ -11,6 +11,7 @@ resources:
   - migrate-job.yaml
   - api.yaml
   - demo-shop.yaml
+  - analysis-template.yaml
   - worker.yaml
   - monitoring.yaml
 

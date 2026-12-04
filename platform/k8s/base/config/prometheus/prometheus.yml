@@ -14,7 +14,13 @@ alerting:
 
 scrape_configs:
   - job_name: demo-shop
-    static_configs:
-      - targets: ["demo-shop:8001"]
-        labels:
-          service: demo-shop # alert rules `sum by (service)` is label pe group karte hain
+    # demo-shop now runs several pods. DNS service discovery on the HEADLESS service returns every
+    # pod IP, so each pod becomes its own target (instance="10.x.x.x:8001").
+    dns_sd_configs:
+      - names: ["demo-shop-headless.pulseops.svc.cluster.local"]
+        type: A
+        port: 8001
+        refresh_interval: 5s
+    relabel_configs:
+      - target_label: service # alert rules use `sum by (service)`; add the label to every pod
+        replacement: demo-shop

@@ -2,6 +2,7 @@
 	fault-on fault-off traffic \
 	kind-up kind-down lock images k8s-apply k8s-status k8s-fault-on k8s-fault-off k8s-traffic \
 	tf-init tf-plan tf-apply tf-destroy \
+	rollouts-install rollouts-ui \
 	argocd-install argocd-password argocd-ui argocd-app
 
 up:
@@ -82,13 +83,14 @@ k8s-apply:
 k8s-status:
 	kubectl get pods,svc,pvc -n pulseops
 
+# demo-shop has several pods now; requests reach a random pod, so send the setting several times.
 k8s-fault-on:
-	curl -s -X POST localhost:18001/admin/faults -H 'content-type: application/json' \
-		-d '{"error_rate":0.5,"latency_ms":0}'; echo
+	for i in $$(seq 1 16); do curl -s -o /dev/null -X POST localhost:18001/admin/faults \
+		-H 'content-type: application/json' -d '{"error_rate":0.5,"latency_ms":0}'; done; echo done
 
 k8s-fault-off:
-	curl -s -X POST localhost:18001/admin/faults -H 'content-type: application/json' \
-		-d '{"error_rate":0,"latency_ms":0}'; echo
+	for i in $$(seq 1 16); do curl -s -o /dev/null -X POST localhost:18001/admin/faults \
+		-H 'content-type: application/json' -d '{"error_rate":0,"latency_ms":0}'; done; echo done
 
 k8s-traffic:
 	DEMO_URL=http://localhost:18001 bash scripts/traffic.sh 240
@@ -122,3 +124,13 @@ tf-apply:
 
 tf-destroy:
 	terraform -chdir=$(TF_DIR) destroy
+
+# --- Argo Rollouts (canary releases). Install this BEFORE the pulseops Argo CD app syncs. ---
+rollouts-install:
+	helm repo add argo https://argoproj.github.io/argo-helm
+	helm repo update
+	helm upgrade --install argo-rollouts argo/argo-rollouts -n argo-rollouts --create-namespace \
+		-f platform/rollouts/values.yaml
+
+rollouts-ui:
+	kubectl -n argo-rollouts port-forward svc/argo-rollouts-dashboard 3100:3100

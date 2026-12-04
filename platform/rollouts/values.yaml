@@ -1,0 +1,14 @@
+# Helm values for the Argo Rollouts controller (chart: argo/argo-rollouts).
+# The controller watches Rollout objects and does the canary steps (scaling pods, running analysis,
+# aborting and rolling back).
+controller:
+  resources:
+    requests: { cpu: 25m, memory: 48Mi }
+    limits: { memory: 192Mi }
+
+# Web UI to watch a release live:  make rollouts-ui  ->  http://localhost:3100
+dashboard:
+  enabled: true
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
