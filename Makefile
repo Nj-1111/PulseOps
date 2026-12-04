@@ -1,6 +1,7 @@
 .PHONY: up down migrate api demo worker web test lint fmt ingest investigate eval \
 	fault-on fault-off traffic \
 	kind-up kind-down lock images k8s-apply k8s-status k8s-fault-on k8s-fault-off k8s-traffic \
+	tf-init tf-plan tf-apply tf-destroy \
 	argocd-install argocd-password argocd-ui argocd-app
 
 up:
@@ -106,3 +107,18 @@ argocd-ui:
 
 argocd-app:
 	kubectl apply -f platform/argocd/application-pulseops.yaml
+
+# --- AWS foundation (Terraform): ECR + SQS + GitHub OIDC ---
+TF_DIR := infrastructure/terraform/foundation
+
+tf-init:
+	terraform -chdir=$(TF_DIR) init
+
+tf-plan:
+	terraform -chdir=$(TF_DIR) plan
+
+tf-apply:
+	terraform -chdir=$(TF_DIR) apply
+
+tf-destroy:
+	terraform -chdir=$(TF_DIR) destroy

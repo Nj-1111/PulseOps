@@ -1,0 +1,51 @@
+name: images
+
+# main pe push hone par 3 images build karke ECR me daalta hai (OIDC se, access key ke bina).
+# Setup ek baar: GitHub repo > Settings > Secrets and variables > Actions > Variables:
+#   AWS_ROLE_ARN = terraform output github_actions_role_arn
+#   AWS_REGION   = ap-south-1  (jo region terraform me use kiya)
+# Jab tak AWS_ROLE_ARN set nahi hai, ye workflow chupchaap skip ho jaata hai.
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**", "ai-engine/**", "shared/**", "docs/runbooks/**", "constraints.txt"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC token maangne ke liye
+  contents: read
+
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+jobs:
+  push:
+    if: ${{ vars.AWS_ROLE_ARN != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          # tags IMMUTABLE hain: har commit ka apna tag (git sha ke pehle 12 chars)
+          TAG: sha-${{ github.sha }}
+        run: |
+          TAG="${TAG:0:16}"
+          build() { # build <ecr-repo> <dockerfile>
+            docker build -f "$2" -t "$REGISTRY/$1:$TAG" .
+            docker push "$REGISTRY/$1:$TAG"
+          }
+          build pulseops-api    apps/api/Dockerfile
+          build pulseops-worker apps/worker/Dockerfile
+          build pulseops-demo   apps/demo-service/Dockerfile
