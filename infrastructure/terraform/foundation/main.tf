@@ -81,7 +81,10 @@ data "aws_iam_policy_document" "github_trust" {
     condition { # sirf IS repo ki main branch ye role le sakti hai (fork ya doosri branch nahi)
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values   = [
+        "repo:${var.github_repo}:ref:refs/heads/main",
+        "repo:${var.github_repo_immutable}:ref:refs/heads/main",
+      ]
     }
   }
 }

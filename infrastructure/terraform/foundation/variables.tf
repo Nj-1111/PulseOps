@@ -21,3 +21,9 @@ variable "create_github_oidc_provider" {
   type        = bool
   default     = true
 }
+
+variable "github_repo_immutable" {
+  description = "Repo in GitHub's immutable-ID subject format (owner@ownerId/repo@repoId), as seen in the OIDC sub claim."
+  type        = string
+  default     = "Nj-1111@231207064/PulseOps@1480584349"
+}
