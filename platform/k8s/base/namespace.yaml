@@ -1,0 +1,8 @@
+# Namespace = cluster ke andar ek alag "kamra". PulseOps ka sab kuch isi me rahega,
+# taaki `kubectl delete namespace pulseops` se poora app ek baar me saaf ho sake.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pulseops
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1" # sabse pehle banao (neeche "sync waves" ki baat docs me)

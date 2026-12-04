@@ -1,0 +1,42 @@
+# ElasticMQ = SQS jaisa queue (local). AWS phase me ise asli SQS se badal denge, code same rahega.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticmq
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selector:
+    app: elasticmq
+  ports:
+    - { name: sqs, port: 9324 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elasticmq
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: elasticmq
+  template:
+    metadata:
+      labels:
+        app: elasticmq
+    spec:
+      containers:
+        - name: elasticmq
+          image: softwaremill/elasticmq-native:latest # docker-compose jaisa hi; baad me version pin kar dena
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9324
+          readinessProbe:
+            tcpSocket: { port: 9324 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }

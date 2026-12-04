@@ -1,0 +1,88 @@
+# Postgres (pgvector ke saath). Database ko StatefulSet se chalate hain, Deployment se nahi:
+# StatefulSet = pod ka naam/storage stable rehta hai (postgres-0), restart ke baad bhi wahi disk milti hai.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-initdb
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  # Docker image pehli baar (khali disk pe) start hote hi /docker-entrypoint-initdb.d ki .sql files chalata hai.
+  01-extensions.sql: |
+    CREATE EXTENSION IF NOT EXISTS vector;
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres # isi naam se baaki pods connect karte hain: postgres:5432 (cluster ka DNS)
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: pg
+      port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: pgvector/pgvector:pg16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: pulseops
+            - name: POSTGRES_DB
+              value: pulseops
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pulseops-secrets
+                  key: postgres-password
+            - name: PGDATA # volume ke andar subfolder: root pe "lost+found" hota hai jo initdb ko pasand nahi
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe: # "kya ye traffic lene layak hai?"  Fail -> Service se bahar nikaal diya jaata hai
+            exec:
+              command: ["pg_isready", "-U", "pulseops", "-d", "pulseops"]
+            periodSeconds: 5
+          livenessProbe: # "kya ye zinda hai?"  Fail -> container restart
+            exec:
+              command: ["pg_isready", "-U", "pulseops", "-d", "pulseops"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources: # requests = scheduler ko guarantee; limits = isse zyada nahi (memory pe OOMKill)
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: initdb, mountPath: /docker-entrypoint-initdb.d, readOnly: true }
+      volumes:
+        - name: initdb
+          configMap:
+            name: postgres-initdb
+  volumeClaimTemplates: # har pod ke liye apna PVC (disk ka claim). kind ka default StorageClass use hota hai.
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

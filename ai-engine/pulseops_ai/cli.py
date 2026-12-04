@@ -72,7 +72,8 @@ def cmd_investigate(args) -> int:
 
     prom = PrometheusClient(os.getenv("PROMETHEUS_URL", "http://localhost:9090"))
     loki_url = os.getenv("LOKI_URL")
-    log_source = LokiClient(loki_url) if loki_url else DemoLogSource()
+    demo_logs_url = os.getenv("DEMO_LOGS_URL", "http://localhost:8001/admin/logs")
+    log_source = LokiClient(loki_url) if loki_url else DemoLogSource(demo_logs_url)
     tools = Tools(
         metrics=prom.service_metrics,
         logs=log_source.fetch,

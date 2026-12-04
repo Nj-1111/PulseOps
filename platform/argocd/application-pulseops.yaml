@@ -1,0 +1,25 @@
+# Argo CD "Application" = "is git repo ke is folder ko us cluster/namespace me hamesha waisa hi rakho".
+# Ye ek hi baar `kubectl apply` karte ho; uske baad cluster ko kuch bhi manually apply nahi karna.
+#
+# Zaroori: platform/ folder GitHub pe push hona chahiye (Argo CD git se padhta hai, tumhare laptop se nahi),
+# aur repo public hona chahiye. Private ho to Argo CD me repo credentials add karne padte hain.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pulseops
+  namespace: argocd # Application object khud argocd namespace me rehta hai
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Nj-1111/PulseOps.git
+    targetRevision: HEAD # default branch ka latest commit
+    path: platform/k8s/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc # "yahi cluster jisme Argo CD khud chal raha hai"
+    namespace: pulseops
+  syncPolicy:
+    automated:
+      prune: true # git se resource hata do -> cluster se bhi hat jaata hai
+      selfHeal: true # kisi ne kubectl se manually badla -> Argo wapas git wali state laa deta hai
+    syncOptions:
+      - CreateNamespace=true

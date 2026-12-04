@@ -1,0 +1,33 @@
+# Helm values for the Argo CD chart (argo/argo-cd). Helm = Kubernetes ka "package manager":
+# chart = package, values = us package ki settings. Hum sirf default se jo alag chahiye wahi likhte hain.
+#
+# Install:  make argocd-install     (helm upgrade --install argocd argo/argo-cd -f this-file)
+
+# RAM bachane ke liye jo cheezein abhi nahi chahiye unhe band karo.
+dex:
+  enabled: false # SSO login server
+notifications:
+  enabled: false # Slack/email notifications
+applicationSet:
+  enabled: false # "bahut saare Applications ek template se" (baad me kabhi)
+
+configs:
+  params:
+    server.insecure: true # TLS server ke andar band; local port-forward pe http://localhost:8080 chalega
+
+controller:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 768Mi }
+server:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+repoServer: # git se manifests padhta aur kustomize/helm render karta hai
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+redis:
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 128Mi }

@@ -1,0 +1,48 @@
+# Kustomize = "YAML ko template ke bina jodna/badalna". Base = common cheezein; overlays/dev = dev ke badlav.
+# `kubectl apply -k platform/k8s/overlays/dev` base + overlay jodke cluster pe lagata hai.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - secrets.yaml
+  - postgres.yaml
+  - elasticmq.yaml
+  - migrate-job.yaml
+  - api.yaml
+  - demo-shop.yaml
+  - worker.yaml
+  - monitoring.yaml
+
+# configMapGenerator: files/literals se ConfigMap banata hai aur naam ke peeche content ka HASH lagata hai
+# (jaise prometheus-config-7h2k9f). Content badla -> naam badla -> Deployment ka pod template badla
+# -> pods apne aap rolling restart. Config change ka "restart karna bhool gaye" wala bug khatam.
+configMapGenerator:
+  - name: pulseops-config
+    literals:
+      - QUEUE_BACKEND=sqs
+      - SQS_ENDPOINT_URL=http://elasticmq:9324
+      - PROMETHEUS_URL=http://prometheus:9090
+      - DEMO_LOGS_URL=http://demo-shop:8001/admin/logs
+      - LLM_PROVIDER=fake
+      - RETRIEVER=keyword
+  - name: prometheus-config
+    files:
+      - config/prometheus/prometheus.yml
+      - config/prometheus/alerts.yml
+  - name: alertmanager-config
+    files:
+      - config/alertmanager/alertmanager.yml
+  - name: grafana-datasources
+    files:
+      - config/grafana/datasource.yaml
+  - name: grafana-dashboard-provider
+    files:
+      - config/grafana/dashboard-provider.yaml
+  - name: grafana-dashboards
+    files:
+      - config/grafana/pulseops-overview.json
+
+generatorOptions:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0" # config pehle, apps (wave 2) baad me

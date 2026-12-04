@@ -1,0 +1,20 @@
+# kind = "Kubernetes IN Docker". Ye ek chhota real Kubernetes cluster tumhare laptop pe banata hai:
+# poora cluster ek Docker container ke andar chalta hai (container ka naam: pulseops-control-plane).
+#
+# Cluster banane ke liye:  make kind-up
+# Cluster hatane ke liye:  make kind-down   (sab kuch delete, laptop saaf)
+#
+# extraPortMappings = laptop ke port  ->  kind container ke port.
+# Cluster ke andar services "NodePort" (30000-32767) pe suni jati hain; ye mapping unhe tumhare
+# browser/curl tak pahunchati hai. Mapping sirf cluster banate waqt hoti hai (baad me change = cluster dubara).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: pulseops
+nodes:
+  - role: control-plane   # ek hi node: RAM bachane ke liye. Control plane pe pods chalne dete hain (default kind).
+    extraPortMappings:
+      - { containerPort: 30800, hostPort: 18000, listenAddress: "127.0.0.1" }  # PulseOps API
+      - { containerPort: 30801, hostPort: 18001, listenAddress: "127.0.0.1" }  # demo-shop (fault injection)
+      - { containerPort: 30300, hostPort: 13000, listenAddress: "127.0.0.1" }  # Grafana
+      - { containerPort: 30090, hostPort: 19090, listenAddress: "127.0.0.1" }  # Prometheus
+      - { containerPort: 30093, hostPort: 19093, listenAddress: "127.0.0.1" }  # Alertmanager

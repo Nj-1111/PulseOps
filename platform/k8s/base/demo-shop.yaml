@@ -1,0 +1,46 @@
+# demo-shop = wo app jise hum "monitor" karte hain (aur jisme fault inject karke incident banate hain).
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-shop # Prometheus isse scrape karta hai: demo-shop:8001/metrics ; worker logs yahin se padhta hai
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  selector:
+    app: demo-shop
+  ports:
+    - { name: http, port: 8001, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-shop
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1 # 1 hi rakho: fault state (error_rate) pod ki memory me hai; 2 pods = alag-alag state
+  selector:
+    matchLabels:
+      app: demo-shop
+  template:
+    metadata:
+      labels:
+        app: demo-shop
+    spec:
+      containers:
+        - name: demo-shop
+          image: pulseops-demo
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8001 }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 192Mi }

@@ -4,7 +4,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /srv
 
 COPY ai-engine/requirements.txt /tmp/ai-requirements.txt
-RUN pip install --no-cache-dir -r /tmp/ai-requirements.txt boto3
+COPY constraints.txt /tmp/constraints.txt
+RUN pip install --no-cache-dir -c /tmp/constraints.txt -r /tmp/ai-requirements.txt boto3
 
 # Same layout as the repo, so the worker finds docs/runbooks the same way as on your laptop.
 COPY ai-engine /srv/ai-engine

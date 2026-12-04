@@ -1,0 +1,57 @@
+# PulseOps API (FastAPI). Deployment = "mujhe is pod ki N copies chahiye, hamesha chalti rahein".
+# Pod mar jaye to Deployment naya bana deta hai. Image badlo to rolling update (naye pods aate, purane jaate).
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api # cluster ke andar: http://api:8000   (Alertmanager yahin webhook bhejta hai)
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  selector:
+    app: api # Service = in labels wale saare ready pods ke aage ek stable naam + load balancing
+  ports:
+    - { name: http, port: 8000, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: api
+          image: pulseops-api
+          imagePullPolicy: IfNotPresent # kind me image `kind load` se aati hai, registry se pull nahi hoti
+          ports:
+            - { name: http, containerPort: 8000 }
+          envFrom:
+            - configMapRef:
+                name: pulseops-config # kustomize isme hash suffix lagata hai; config badla -> pods restart
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: pulseops-secrets, key: database-url }
+            - name: WEBHOOK_TOKEN
+              valueFrom:
+                secretKeyRef: { name: pulseops-secrets, key: webhook-token }
+          readinessProbe: # /health/ready DB check karta hai -> DB down = pod traffic se bahar
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+          livenessProbe: # /health/live sirf "process zinda hai" -> DB down hone pe restart loop nahi
+            httpGet: { path: /health/live, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }

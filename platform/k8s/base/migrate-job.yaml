@@ -1,0 +1,31 @@
+# Job = ek baar chalke khatam hone wala kaam (Deployment ke ulta, jo hamesha chalta rehta hai).
+# Ye `alembic upgrade head` chalata hai -> database ke tables banta hai.
+#
+# Argo CD hook: "Sync" hook = Argo is Job ko sync ke dauraan (wave 1) chalata hai, yani Postgres (wave 0)
+# ready hone ke BAAD aur API/worker (wave 2) se PEHLE. Plain `kubectl apply` me ye annotations ignore
+# hote hain aur Job normal resource ki tarah ban jaata hai.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation # agli sync me purana Job delete, naya banao
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 20 # Postgres abhi start ho raha ho to fail hoga; Kubernetes khud dubara try karega
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: pulseops-api # tag overlay me set hota hai (kustomize `images:`)
+          imagePullPolicy: IfNotPresent
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: pulseops-secrets, key: database-url }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }

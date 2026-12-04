@@ -1,0 +1,42 @@
+# Overlay "dev": base ke upar dev-specific badlav. Argo CD isi folder ko dekhta hai.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: pulseops # base ke saare resources is namespace me jaayenge
+
+resources:
+  - ../../base
+
+# Image name -> asli image:tag. Naya version deploy karna = yahan newTag badlo, git push karo.
+# Argo CD badlav dekhta hai aur rollout kar deta hai. (GitOps ka poora idea ye hai.)
+# NOTE: kind ke liye "latest" kabhi mat use karo; explicit tag + IfNotPresent hi chalta hai.
+images:
+  - name: pulseops-api
+    newTag: 0.1.0
+  - name: pulseops-worker
+    newTag: 0.1.0
+  - name: pulseops-demo
+    newTag: 0.1.0
+
+# Patches: base ki Service ko NodePort banao taaki kind ke extraPortMappings se laptop tak pahunche.
+patches:
+  - target: { kind: Service, name: api }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30800 }
+  - target: { kind: Service, name: demo-shop }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30801 }
+  - target: { kind: Service, name: grafana }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30300 }
+  - target: { kind: Service, name: prometheus }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30090 }
+  - target: { kind: Service, name: alertmanager }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30093 }

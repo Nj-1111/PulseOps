@@ -1,5 +1,7 @@
 .PHONY: up down migrate api demo worker web test lint fmt ingest investigate eval \
-	fault-on fault-off traffic
+	fault-on fault-off traffic \
+	kind-up kind-down lock images k8s-apply k8s-status k8s-fault-on k8s-fault-off k8s-traffic \
+	argocd-install argocd-password argocd-ui argocd-app
 
 up:
 	docker compose up -d
@@ -51,3 +53,56 @@ fault-off:
 
 traffic:
 	bash scripts/traffic.sh 240
+
+# --- Phase 4: Kubernetes (kind) + Argo CD. Pehle `docker compose down` karo (RAM bachane ke liye). ---
+ARGO_CHART_VERSION ?=# optional pin: make argocd-install ARGO_CHART_VERSION=x.y.z
+
+kind-up:
+	kind create cluster --config platform/kind/kind-config.yaml
+	kubectl cluster-info --context kind-pulseops
+
+kind-down:
+	kind delete cluster --name pulseops
+
+# constraints.txt = tumhare WORKING venv ke exact versions. Docker build ko wahi versions milte hain,
+# warna pip naye packages ke beech backtrack karke atak jaata hai.
+lock:
+	pip freeze --exclude-editable > constraints.txt
+	@wc -l constraints.txt
+
+images:
+	bash scripts/phase4-images.sh
+
+# Manual (Argo CD ke bina) deploy. Job immutable hota hai, isliye purana migrate Job pehle hata do.
+k8s-apply:
+	kubectl delete job migrate -n pulseops --ignore-not-found
+	kubectl apply -k platform/k8s/overlays/dev
+
+k8s-status:
+	kubectl get pods,svc,pvc -n pulseops
+
+k8s-fault-on:
+	curl -s -X POST localhost:18001/admin/faults -H 'content-type: application/json' \
+		-d '{"error_rate":0.5,"latency_ms":0}'; echo
+
+k8s-fault-off:
+	curl -s -X POST localhost:18001/admin/faults -H 'content-type: application/json' \
+		-d '{"error_rate":0,"latency_ms":0}'; echo
+
+k8s-traffic:
+	DEMO_URL=http://localhost:18001 bash scripts/traffic.sh 240
+
+argocd-install:
+	helm repo add argo https://argoproj.github.io/argo-helm
+	helm repo update
+	helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace \
+		-f platform/argocd/values.yaml $(if $(ARGO_CHART_VERSION),--version $(ARGO_CHART_VERSION))
+
+argocd-password:
+	@kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
+
+argocd-ui:
+	kubectl -n argocd port-forward svc/argocd-server 8080:80
+
+argocd-app:
+	kubectl apply -f platform/argocd/application-pulseops.yaml
