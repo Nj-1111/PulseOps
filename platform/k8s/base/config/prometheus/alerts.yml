@@ -1,24 +1,22 @@
 groups:
   - name: service-health
     rules:
-      - alert: HighErrorRate 
+      - alert: HighErrorRate
         expr: |
           sum by (service) (rate(http_requests_total{status=~"5.."}[1m]))
-            / sum by (service) (rate(http_requests_total[1m])) > 0.05
+            / sum by (service) (rate(http_requests_total[1m])) > 0.2
         for: 30s
         labels:
           severity: high
         annotations:
-          summary: "5xx error ratio above 5% for {{ $labels.service }}"
+          summary: "5xx error ratio above 20% for {{ $labels.service }}"
 
       - alert: HighLatencyP95
         expr: |
           histogram_quantile(0.95,
-            sum by (le, service) (rate(http_request_duration_seconds_bucket[1m]))) > 0.2
+            sum by (le, service) (rate(http_request_duration_seconds_bucket[1m]))) > 0.5
         for: 30s
         labels:
-          severity: mediumplatform/k8s/base/config/prometheus/alerts.yml kholo.
-
-
+          severity: medium
         annotations:
           summary: "P95 latency above 500 ms for {{ $labels.service }}"
