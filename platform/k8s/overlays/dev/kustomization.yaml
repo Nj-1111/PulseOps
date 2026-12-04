@@ -65,3 +65,8 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/env
         value: [{ name: RELEASE, value: "v2" }]
+  - target: { kind: Rollout, name: demo-shop }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env
+        value: [{ name: ERROR_RATE, value: "0.5" }]
