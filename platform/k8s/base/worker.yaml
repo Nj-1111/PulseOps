@@ -16,6 +16,7 @@ spec:
       labels:
         app: worker
     spec:
+      serviceAccountName: worker # identity with read-only access to Rollouts (see rbac.yaml)
       terminationGracePeriodSeconds: 30 # SIGTERM pe worker current message khatam karke nikalta hai
       containers:
         - name: worker

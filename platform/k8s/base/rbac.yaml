@@ -1,0 +1,38 @@
+# RBAC = who may do what in the Kubernetes API. The worker needs to READ release history
+# (Rollouts, their ReplicaSets and AnalysisRuns) so the investigator can say "a release happened
+# 12 minutes ago and its canary check failed". Read-only: get/list, no create/update/delete.
+---
+apiVersion: v1
+kind: ServiceAccount # the identity the worker pod runs as (its token is mounted into the pod)
+metadata:
+  name: worker
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role # permissions inside this namespace only
+metadata:
+  name: release-history-reader
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["rollouts", "analysisruns"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding # gives the Role to the ServiceAccount
+metadata:
+  name: worker-release-history
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: release-history-reader
+subjects:
+  - kind: ServiceAccount
+    name: worker

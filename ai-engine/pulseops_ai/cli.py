@@ -67,6 +67,7 @@ def cmd_investigate(args) -> int:
     from .llm import get_llm
     from .llm.base import total_tokens
     from .tools.base import Tools
+    from .tools.deployments import build_deployment_source
     from .tools.logs import DemoLogSource, LokiClient
     from .tools.prometheus import PrometheusClient
 
@@ -77,7 +78,7 @@ def cmd_investigate(args) -> int:
     tools = Tools(
         metrics=prom.service_metrics,
         logs=log_source.fetch,
-        deployments=lambda _service: [],  # Argo CD / Git history arrives in Phase 7
+        deployments=build_deployment_source(),
     )
 
     llm = get_llm("rca")

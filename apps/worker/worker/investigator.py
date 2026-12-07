@@ -27,6 +27,7 @@ def make_investigator(engine: Engine):
     from pulseops_ai.llm import get_llm
     from pulseops_ai.llm.base import total_tokens
     from pulseops_ai.tools.base import Tools
+    from pulseops_ai.tools.deployments import build_deployment_source
     from pulseops_ai.tools.logs import DemoLogSource, LokiClient
     from pulseops_ai.tools.prometheus import PrometheusClient
 
@@ -37,7 +38,7 @@ def make_investigator(engine: Engine):
     tools = Tools(
         metrics=prom.service_metrics,
         logs=log_source.fetch,
-        deployments=lambda _service: [],  # Argo CD / Git history arrives with GitOps
+        deployments=build_deployment_source(),  # kubernetes -> Argo Rollouts history
     )
     retriever = _build_retriever(engine)
 

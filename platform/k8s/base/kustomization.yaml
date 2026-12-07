@@ -12,6 +12,7 @@ resources:
   - api.yaml
   - demo-shop.yaml
   - analysis-template.yaml
+  - rbac.yaml
   - worker.yaml
   - monitoring.yaml
 
@@ -27,6 +28,7 @@ configMapGenerator:
       - DEMO_LOGS_URL=http://demo-shop:8001/admin/logs
       - LLM_PROVIDER=fake
       - RETRIEVER=keyword
+      - DEPLOYMENTS_SOURCE=kubernetes
   - name: prometheus-config
     files:
       - config/prometheus/prometheus.yml
