@@ -69,4 +69,4 @@ patches:
     patch: |-
       - op: add
         path: /spec/template/spec/containers/0/env
-        value: [{ name: ERROR_RATE, value: "0.5" }]
+        value: [{ name: ERROR_RATE, value: "0.6" }]
