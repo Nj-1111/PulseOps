@@ -4,7 +4,7 @@ groups:
       - alert: HighErrorRate
         expr: |
           sum by (service) (rate(http_requests_total{status=~"5.."}[1m]))
-            / sum by (service) (rate(http_requests_total[1m])) > 0.5
+            / sum by (service) (rate(http_requests_total[1m])) > 0.05
         for: 30s
         labels:
           severity: high
