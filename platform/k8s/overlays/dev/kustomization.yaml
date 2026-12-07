@@ -60,13 +60,3 @@ patches:
 #
 # To go back: comment the block again, commit and push.
 # (The block must be inside the `patches:` list above, indented like the other items.)
-  - target: { kind: Rollout, name: demo-shop }
-    patch: |-
-      - op: add
-        path: /spec/template/spec/containers/0/env
-        value: [{ name: RELEASE, value: "v2" }]
-  - target: { kind: Rollout, name: demo-shop }
-    patch: |-
-      - op: add
-        path: /spec/template/spec/containers/0/env
-        value: [{ name: ERROR_RATE, value: "0.6" }]
