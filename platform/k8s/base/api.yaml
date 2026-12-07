@@ -45,6 +45,9 @@ spec:
             - name: WEBHOOK_TOKEN
               valueFrom:
                 secretKeyRef: { name: pulseops-secrets, key: webhook-token }
+            - name: OPERATOR_TOKEN
+              valueFrom:
+                secretKeyRef: { name: pulseops-secrets, key: operator-token }
           readinessProbe: # /health/ready DB check karta hai -> DB down = pod traffic se bahar
             httpGet: { path: /health/ready, port: http }
             periodSeconds: 5

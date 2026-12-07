@@ -12,11 +12,11 @@ resources:
 # NOTE: kind ke liye "latest" kabhi mat use karo; explicit tag + IfNotPresent hi chalta hai.
 images:
   - name: pulseops-api
-    newTag: 0.1.0
+    newTag: 0.2.0
   - name: pulseops-worker
-    newTag: 0.1.0
+    newTag: 0.2.0
   - name: pulseops-demo
-    newTag: 0.1.0
+    newTag: 0.2.0
 
 # Patches: base ki Service ko NodePort banao taaki kind ke extraPortMappings se laptop tak pahunche.
 patches:

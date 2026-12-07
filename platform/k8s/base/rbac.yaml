@@ -1,6 +1,8 @@
 # RBAC = who may do what in the Kubernetes API. The worker needs to READ release history
 # (Rollouts, their ReplicaSets and AnalysisRuns) so the investigator can say "a release happened
 # 12 minutes ago and its canary check failed". Read-only: get/list, no create/update/delete.
+# A SECOND Role (remediation-executor, below) lets the worker run an approved action. It may only
+# `patch` the one Rollout named demo-shop: no other object, no other verb, no delete.
 ---
 apiVersion: v1
 kind: ServiceAccount # the identity the worker pod runs as (its token is mounted into the pod)
@@ -33,6 +35,32 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: release-history-reader
+subjects:
+  - kind: ServiceAccount
+    name: worker
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: remediation-executor
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["rollouts"]
+    resourceNames: ["demo-shop"] # least privilege: only this one object
+    verbs: ["patch"] # abort_rollout and restart_workload are both a patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: worker-remediation
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: remediation-executor
 subjects:
   - kind: ServiceAccount
     name: worker

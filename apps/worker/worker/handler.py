@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 from pulseops_shared.queueing import Queue
 
+from .executor import SUPPORTED_ACTIONS, Executor
 from .store import Store
 
 log = logging.getLogger("worker")
@@ -40,15 +41,52 @@ def process_message(body: dict, store: Store, investigate: Investigate) -> str:
         raise
     store.finish_run(run_id, result)
     store.complete_incident(incident_id, result["summary"])
+    # The AI only PROPOSES. This creates a 'pending_approval' row; a human must approve it.
+    if result.get("recommended_action") in SUPPORTED_ACTIONS:
+        store.propose_action(incident_id, run_id, result["recommended_action"])
     return "done"
 
 
-def poll_once(queue: Queue, store: Store, investigate: Investigate, wait_s: int = 10) -> int:
+def process_action_message(body: dict, store: Store, executor: Executor) -> str:
+    """Run one approved action, at most once.
+
+    claim_action() flips approved -> executing atomically, so a duplicate message gets None and
+    does nothing. A failed execution is recorded as 'failed' and NOT retried: repeating a
+    side effect automatically is worse than asking a human to look.
+    """
+    action_id = body.get("action_id") if isinstance(body, dict) else None
+    if not action_id:
+        raise ValueError("message has no action_id")
+    claimed = store.claim_action(action_id)
+    if claimed is None:
+        return "skipped"
+    try:
+        detail = executor.execute(claimed["action"], claimed["service_name"])
+    except Exception as exc:
+        log.exception("action %s failed", action_id)
+        store.finish_action(action_id, "failed", f"{type(exc).__name__}: {exc}"[:2000])
+        return "failed"
+    store.finish_action(action_id, "succeeded", detail)
+    return "executed"
+
+
+def poll_once(
+    queue: Queue,
+    store: Store,
+    investigate: Investigate,
+    wait_s: int = 10,
+    executor: Executor | None = None,
+) -> int:
     handled = 0
     for msg in queue.receive(max_messages=1, wait_s=wait_s):
         handled += 1
         try:
-            outcome = process_message(msg.body, store, investigate)
+            if isinstance(msg.body, dict) and msg.body.get("type") == "action.approved":
+                if executor is None:
+                    raise RuntimeError("no executor configured")
+                outcome = process_action_message(msg.body, store, executor)
+            else:
+                outcome = process_message(msg.body, store, investigate)
         except Exception:
             log.exception("message %s failed (attempt %s)", msg.id, msg.receive_count)
             queue.nack(msg, backoff_delay(msg.receive_count))  # retry later; DLQ after N tries

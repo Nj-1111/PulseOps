@@ -24,3 +24,8 @@ def require_webhook_token(authorization: str = Header(default="")) -> None:
     expected = f"Bearer {settings.webhook_token}"
     if not secrets.compare_digest(authorization.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="invalid webhook token")
+
+
+def require_operator_token(x_operator_token: str = Header(default="")) -> None:
+    if not secrets.compare_digest(x_operator_token.encode(), settings.operator_token.encode()):
+        raise HTTPException(status_code=401, detail="invalid operator token")

@@ -29,6 +29,7 @@ configMapGenerator:
       - LLM_PROVIDER=fake
       - RETRIEVER=keyword
       - DEPLOYMENTS_SOURCE=kubernetes
+      - REMEDIATION_MODE=live # set to dry-run to only describe what an approved action would do
   - name: prometheus-config
     files:
       - config/prometheus/prometheus.yml

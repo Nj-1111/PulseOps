@@ -2,7 +2,7 @@
 	fault-on fault-off traffic \
 	kind-up kind-down lock images k8s-apply k8s-status k8s-fault-on k8s-fault-off k8s-traffic \
 	tf-init tf-plan tf-apply tf-destroy \
-	rollouts-install rollouts-ui \
+	rollouts-install rollouts-ui actions-pending \
 	argocd-install argocd-password argocd-ui argocd-app
 
 up:
@@ -94,6 +94,11 @@ k8s-fault-off:
 
 k8s-traffic:
 	DEMO_URL=http://localhost:18001 bash scripts/traffic.sh 240
+
+# Remediation proposals waiting for a human decision. Then:
+#   bash scripts/actions.sh approve <action-id>      (or: reject)
+actions-pending:
+	bash scripts/actions.sh pending
 
 argocd-install:
 	helm repo add argo https://argoproj.github.io/argo-helm

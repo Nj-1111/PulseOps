@@ -6,7 +6,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 [ -f constraints.txt ] || { echo "constraints.txt missing: venv activate karke `make lock` chalao"; exit 1; }
-TAG="${TAG:-0.1.0}"          # overlays/dev/kustomization.yaml ke newTag se match hona chahiye
+TAG="${TAG:-0.2.0}"          # overlays/dev/kustomization.yaml ke newTag se match hona chahiye
 CLUSTER="${CLUSTER:-pulseops}"
 
 build() { # build <image-name> <dockerfile>

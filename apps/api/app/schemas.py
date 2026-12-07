@@ -50,3 +50,38 @@ class AlertmanagerWebhook(BaseModel):
     """Only the part of the Alertmanager payload we use; extra fields are ignored."""
 
     alerts: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
+
+
+class ActionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    incident_id: uuid.UUID
+    run_id: uuid.UUID
+    action: str
+    status: str
+    created_at: datetime
+    expires_at: datetime
+    decided_by: str | None = None
+    decided_at: datetime | None = None
+    decision_note: str | None = None
+    executed_at: datetime | None = None
+    finished_at: datetime | None = None
+    result: str | None = None
+
+
+class Decision(BaseModel):
+    operator: str = Field(min_length=1, max_length=100)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class AuditOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    incident_id: uuid.UUID
+    action_id: uuid.UUID | None = None
+    actor: str
+    event: str
+    detail: dict | None = None
+    created_at: datetime
