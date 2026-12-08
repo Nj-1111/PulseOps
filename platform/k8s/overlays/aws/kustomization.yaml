@@ -1,0 +1,32 @@
+# Overlay "aws": the same base as "dev", adjusted for EKS.
+#   * images come from ECR (the CI workflow pushes them), not from `kind load`
+#   * Postgres uses an EBS disk through a gp3 StorageClass
+#   * Services stay ClusterIP (no NodePort); reach them with `make aws-forward`, an ALB comes later
+# Set the image tag with:  make aws-image-tag   (it picks the tag CI built for your latest commit)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: pulseops
+
+resources:
+  - ../../base
+  - storageclass.yaml
+
+images:
+  - name: pulseops-api
+    newName: 976083331495.dkr.ecr.ap-southeast-2.amazonaws.com/pulseops-api
+    newTag: sha-7f0a216ff2c4
+  - name: pulseops-worker
+    newName: 976083331495.dkr.ecr.ap-southeast-2.amazonaws.com/pulseops-worker
+    newTag: sha-7f0a216ff2c4
+  - name: pulseops-demo
+    newName: 976083331495.dkr.ecr.ap-southeast-2.amazonaws.com/pulseops-demo
+    newTag: sha-7f0a216ff2c4
+
+patches:
+  # Postgres' disk: use the gp3 class (EBS CSI driver) instead of the cluster default.
+  - target: { kind: StatefulSet, name: postgres }
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: gp3

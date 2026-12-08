@@ -1,0 +1,29 @@
+# Argo CD Application for the EKS cluster: same repo, overlay "aws". Apply it while kubectl points at EKS:
+#   make argocd-app-aws
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pulseops
+  namespace: argocd # Application object khud argocd namespace me rehta hai
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Nj-1111/PulseOps.git
+    targetRevision: HEAD # default branch ka latest commit
+    path: platform/k8s/overlays/aws
+  destination:
+    server: https://kubernetes.default.svc # "yahi cluster jisme Argo CD khud chal raha hai"
+    namespace: pulseops
+  # Argo Rollouts edits the selector of the stable/canary Services while a release runs.
+  # Without this, Argo CD would see that as drift and fight the Rollouts controller.
+  ignoreDifferences:
+    - group: ""
+      kind: Service
+      jsonPointers:
+        - /spec/selector
+  syncPolicy:
+    automated:
+      prune: true # git se resource hata do -> cluster se bhi hat jaata hai
+      selfHeal: true # kisi ne kubectl se manually badla -> Argo wapas git wali state laa deta hai
+    syncOptions:
+      - CreateNamespace=true

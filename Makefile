@@ -1,7 +1,7 @@
 .PHONY: up down migrate api demo worker web test lint fmt ingest investigate eval \
 	fault-on fault-off traffic \
 	kind-up kind-down lock images k8s-apply k8s-status k8s-fault-on k8s-fault-off k8s-traffic \
-	tf-init tf-plan tf-apply tf-destroy \
+	tf-init tf-plan tf-apply tf-destroy net-init net-plan net-apply net-destroy eks-init eks-plan eks-apply eks-destroy eks-kubeconfig aws-image-tag argocd-app-aws aws-forward \
 	rollouts-install rollouts-ui actions-pending \
 	argocd-install argocd-password argocd-ui argocd-app
 
@@ -129,6 +129,54 @@ tf-apply:
 
 tf-destroy:
 	terraform -chdir=$(TF_DIR) destroy
+
+# --- AWS network (VPC, subnets, NAT). Extra options: make net-apply NET_ARGS="-var enable_nat=false" ---
+NET_DIR := infrastructure/terraform/network
+NET_ARGS ?=
+
+net-init:
+	terraform -chdir=$(NET_DIR) init
+
+net-plan:
+	terraform -chdir=$(NET_DIR) plan $(NET_ARGS)
+
+net-apply:
+	terraform -chdir=$(NET_DIR) apply $(NET_ARGS)
+
+net-destroy:
+	terraform -chdir=$(NET_DIR) destroy $(NET_ARGS)
+
+# --- AWS EKS cluster (needs the network stack applied first) ---
+EKS_DIR := infrastructure/terraform/eks
+EKS_ARGS ?=
+
+eks-init:
+	terraform -chdir=$(EKS_DIR) init
+
+eks-plan:
+	terraform -chdir=$(EKS_DIR) plan $(EKS_ARGS)
+
+eks-apply:
+	terraform -chdir=$(EKS_DIR) apply $(EKS_ARGS)
+
+eks-destroy:
+	terraform -chdir=$(EKS_DIR) destroy $(EKS_ARGS)
+
+# Point kubectl at EKS. kubectl then has TWO contexts: kind-pulseops (local) and pulseops-eks (AWS).
+# Every `kubectl ...` and `make k8s-*` command goes to the CURRENT context, so check it first.
+eks-kubeconfig:
+	aws eks update-kubeconfig --region ap-southeast-2 --name pulseops-eks --alias pulseops-eks
+
+# --- PulseOps on EKS (run with kubectl pointing at EKS: kubectl config use-context pulseops-eks) ---
+aws-image-tag:
+	bash scripts/aws-image-tag.sh
+
+argocd-app-aws:
+	kubectl apply -f platform/argocd/application-pulseops-aws.yaml
+
+# Same local ports as kind (18000 api, 18001 demo-shop, 13000 Grafana, 19090 Prometheus, 19093 Alertmanager).
+aws-forward:
+	bash scripts/aws-forward.sh
 
 # --- Argo Rollouts (canary releases). Install this BEFORE the pulseops Argo CD app syncs. ---
 rollouts-install:
