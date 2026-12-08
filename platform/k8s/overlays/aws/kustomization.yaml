@@ -25,13 +25,13 @@ configMapGenerator:
 images:
   - name: pulseops-api
     newName: 976083331495.dkr.ecr.ap-southeast-2.amazonaws.com/pulseops-api
-    newTag: sha-7f0a216ff2c4
+    newTag: sha-31ae012e9c3f
   - name: pulseops-worker
     newName: 976083331495.dkr.ecr.ap-southeast-2.amazonaws.com/pulseops-worker
-    newTag: sha-7f0a216ff2c4
+    newTag: sha-31ae012e9c3f
   - name: pulseops-demo
     newName: 976083331495.dkr.ecr.ap-southeast-2.amazonaws.com/pulseops-demo
-    newTag: sha-7f0a216ff2c4
+    newTag: sha-31ae012e9c3f
 
 patches:
   # Postgres' disk: use the gp3 class (EBS CSI driver) instead of the cluster default.
