@@ -2,6 +2,7 @@
 	fault-on fault-off traffic \
 	kind-up kind-down lock images k8s-apply k8s-status k8s-fault-on k8s-fault-off k8s-traffic \
 	tf-init tf-plan tf-apply tf-destroy net-init net-plan net-apply net-destroy eks-init eks-plan eks-apply eks-destroy eks-kubeconfig aws-image-tag argocd-app-aws aws-forward \
+	edge-init edge-plan edge-apply edge-destroy lbc-install aws-edge-config edge-url waf-test aws-teardown-prep \
 	rollouts-install rollouts-ui actions-pending \
 	argocd-install argocd-password argocd-ui argocd-app
 
@@ -177,6 +178,40 @@ argocd-app-aws:
 # Same local ports as kind (18000 api, 18001 demo-shop, 13000 Grafana, 19090 Prometheus, 19093 Alertmanager).
 aws-forward:
 	bash scripts/aws-forward.sh
+
+# --- ALB + WAF + rate limiting (Terraform stack "edge", needs network + eks applied) ---
+# Extra options: make edge-apply EDGE_ARGS="-var waf_mode=count"
+EDGE_DIR := infrastructure/terraform/edge
+EDGE_ARGS ?=
+
+edge-init:
+	terraform -chdir=$(EDGE_DIR) init
+
+edge-plan:
+	terraform -chdir=$(EDGE_DIR) plan $(EDGE_ARGS)
+
+edge-apply:
+	terraform -chdir=$(EDGE_DIR) apply $(EDGE_ARGS)
+
+edge-destroy:
+	terraform -chdir=$(EDGE_DIR) destroy $(EDGE_ARGS)
+
+lbc-install:
+	bash scripts/lbc-install.sh
+
+aws-edge-config:
+	bash scripts/aws-edge-config.sh
+
+edge-url:
+	bash scripts/edge-url.sh
+
+# usage: make waf-test URL=http://<alb-dns>
+waf-test:
+	bash scripts/waf-test.sh $(URL)
+
+# Run BEFORE destroying anything: removes the ALB that the controller created.
+aws-teardown-prep:
+	bash scripts/aws-teardown-prep.sh
 
 # --- Argo Rollouts (canary releases). Install this BEFORE the pulseops Argo CD app syncs. ---
 rollouts-install:

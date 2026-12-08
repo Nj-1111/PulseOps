@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, text
 
+from app import ratelimit
 from app.db import SessionLocal, engine
 from app.deps import get_queue
 from app.main import app
@@ -32,6 +33,13 @@ client = TestClient(app)
 class BrokenQueue:
     def publish(self, body):
         raise RuntimeError("queue down")
+
+
+@pytest.fixture(autouse=True)
+def _no_rate_limit_carryover():
+    ratelimit.actions_limiter.reset()  # these tests approve/reject many times from one "client"
+    yield
+    ratelimit.actions_limiter.reset()
 
 
 @pytest.fixture()

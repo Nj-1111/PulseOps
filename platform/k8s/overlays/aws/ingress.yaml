@@ -1,0 +1,36 @@
+# Ingress = "route traffic from outside the cluster to a Service". With ingressClassName "alb" the
+# AWS Load Balancer Controller (a pod in kube-system) sees this object and builds a real AWS
+# Application Load Balancer for it, plus a target group and the security group rules.
+#
+# target-type ip: the ALB sends traffic straight to pod IPs (possible because the VPC CNI gives every
+# pod a real VPC address), not through the nodes.
+#
+# ONLY these three path prefixes are exposed. /webhooks (Alertmanager -> API) stays inside the cluster.
+# The WAF additionally blocks any POST to /incidents*, because incident creation is internal.
+#
+# wafv2-acl-arn is filled in by `make aws-edge-config` (it reads the ARN from Terraform).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /health/live
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:ap-southeast-2:976083331495:regional/webacl/pulseops-web-acl/581cf8bf-1316-4008-91e3-cdeceaf26b83
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /health
+            pathType: Prefix
+            backend: { service: { name: api, port: { number: 8000 } } }
+          - path: /incidents
+            pathType: Prefix
+            backend: { service: { name: api, port: { number: 8000 } } }
+          - path: /actions
+            pathType: Prefix
+            backend: { service: { name: api, port: { number: 8000 } } }

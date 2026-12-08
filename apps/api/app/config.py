@@ -9,6 +9,10 @@ class Settings(BaseSettings):
     operator_token: str = "dev-operator"
     # A proposal older than this can no longer be approved (the situation has probably changed).
     approval_ttl_minutes: int = 30
+    # approve/reject calls allowed per client IP per minute (0 = no limit).
+    actions_rate_limit_per_minute: int = 10
+    # How many reverse proxies (the ALB = 1) sit in front of the API; see ratelimit.client_ip.
+    trusted_proxy_hops: int = 0
 
 
 settings = Settings()

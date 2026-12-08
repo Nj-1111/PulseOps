@@ -1,7 +1,8 @@
 # Overlay "aws": the same base as "dev", adjusted for EKS.
 #   * images come from ECR (the CI workflow pushes them), not from `kind load`
 #   * Postgres uses an EBS disk through a gp3 StorageClass
-#   * Services stay ClusterIP (no NodePort); reach them with `make aws-forward`, an ALB comes later
+#   * Services stay ClusterIP (no NodePort). The API is published through an ALB + WAF (ingress.yaml);
+#     everything else is reached with `make aws-forward`
 # Set the image tag with:  make aws-image-tag   (it picks the tag CI built for your latest commit)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -11,6 +12,15 @@ namespace: pulseops
 resources:
   - ../../base
   - storageclass.yaml
+  - ingress.yaml
+
+# The API now sits behind an ALB: trust exactly one proxy hop when reading X-Forwarded-For
+# (the API's per-client rate limit needs the real client address). Merged into the base ConfigMap.
+configMapGenerator:
+  - name: pulseops-config
+    behavior: merge
+    literals:
+      - TRUSTED_PROXY_HOPS=1
 
 images:
   - name: pulseops-api

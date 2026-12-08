@@ -13,6 +13,7 @@ from .alerts import parse_alertmanager
 from .db import get_db
 from .deps import get_queue, require_operator_token, require_webhook_token
 from .models import AuditEvent, Incident, InvestigationRun, RemediationAction
+from .ratelimit import limit_actions
 from .schemas import (
     ActionOut,
     AlertmanagerWebhook,
@@ -176,7 +177,7 @@ def _transition(
 @app.post(
     "/actions/{action_id}/approve",
     response_model=ActionOut,
-    dependencies=[Depends(require_operator_token)],
+    dependencies=[Depends(limit_actions), Depends(require_operator_token)],
 )
 def approve_action(
     action_id: uuid.UUID,
@@ -205,7 +206,7 @@ def approve_action(
 @app.post(
     "/actions/{action_id}/reject",
     response_model=ActionOut,
-    dependencies=[Depends(require_operator_token)],
+    dependencies=[Depends(limit_actions), Depends(require_operator_token)],
 )
 def reject_action(action_id: uuid.UUID, decision: Decision, db: Session = Depends(get_db)):
     action = _decidable_action(db, action_id)
