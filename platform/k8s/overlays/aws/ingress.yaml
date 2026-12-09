@@ -19,7 +19,7 @@ metadata:
     alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
     alb.ingress.kubernetes.io/healthcheck-path: /health/live
-    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:ap-southeast-2:976083331495:regional/webacl/pulseops-web-acl/581cf8bf-1316-4008-91e3-cdeceaf26b83
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:ap-southeast-2:976083331495:regional/webacl/pulseops-web-acl/89a9e248-b0ac-4065-9387-59bbdb0f920f
 spec:
   ingressClassName: alb
   rules:
